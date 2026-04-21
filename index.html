@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>骨骼健康检测 - FractureAI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #2563eb;
+            --success-color: #16a34a;
+            --warning-color: #ea580c;
+            --danger-color: #dc2626;
+            --light-bg: #f8fafc;
+            --white: #ffffff;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: var(--light-bg);
+            color: var(--text-dark);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* 顶部导航 */
+        header {
+            background: var(--white);
+            border-bottom: 1px solid var(--border-light);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow-sm);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: var(--text-dark);
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary-color), #3b82f6);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: var(--white);
+            font-weight: bold;
+        }
+
+        .logo-text h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .logo-text span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(22, 163, 74, 0.1);
+            border: 1px solid rgba(22, 163, 74, 0.3);
+            border-radius: 20px;
+            font-size: 0.875rem;
+            color: var(--success-color);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success-color);
+            border-radius: 50%;
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50%, 100% { opacity: 1; }
+            75% { opacity: 0.5; }
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 2rem;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-sm);
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-md);
+            border-color: #d4d4d8;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card-title::before {
+            content: '';
+            width: 3px;
+            height: 20px;
+            background: var(--primary-color);
+            border-radius: 2px;
+        }
+
+        /* 图像分析区 */
+        .image-upload-area {
+            aspect-ratio: 4/3;
+            border: 2px dashed var(--border-light);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #f8f9fb 0%, #f0f5ff 100%);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .image-upload-area:hover {
+            border-color: var(--primary-color);
+            background: linear-gradient(135deg, #f0f5ff 0%, #e0ecff 100%);
+        }
+
+        .image-upload-area.has-image {
+            border: none;
+            background: transparent;
+        }
+
+        .upload-content {
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .upload-text h3 {
+            font-size: 1.1rem;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-text p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .preview-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 14px;
+        }
+
+        /* 工具栏 */
+        .toolbar {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border-light);
+            background: var(--white);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            color: var(--text-dark);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tool-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            background: rgba(37, 99, 235, 0.05);
+        }
+
+        .tool-btn.active {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: var(--white);
+        }
+
+        /* 控制面板 */
+        .control-panel {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .control-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+
+        .control-input {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+
+        .control-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border-light);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.2);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        .slider::-moz-range-thumb:hover {
+            box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.2);
+        }
+
+        .slider-value {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* 按钮 */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: var(--white);
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: var(--light-bg);
+            color: var(--text-dark);
+            border: 1px solid var(--border-light);
+        }
+
+        .btn-secondary:hover {
+            background: var(--white);
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        /* 分析中状态 */
+        .analyzing-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            border-radius: 14px;
+        }
+
+        .analyzing-overlay.active {
+            display: flex;
+        }
+
+        .analyzing-content {
+            text-align: center;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 1.5rem;
+            border: 4px solid var(--border-light);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .analyzing-text h4 {
+            font-size: 1rem;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .analyzing-text p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        /* 结果卡片 */
+        .result-placeholder {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+        }
+
+        .result-placeholder p {
+            margin-bottom: 0.5rem;
+        }
+
+        .detection-result {
+            display: none;
+        }
+
+        .result-header {
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            border: 2px solid;
+        }
+
+        .result-header.warning {
+            background: rgba(234, 88, 12, 0.05);
+            border-color: rgba(234, 88, 12, 0.3);
+        }
+
+        .result-header.success {
+            background: rgba(22, 163, 74, 0.05);
+            border-color: rgba(22, 163, 74, 0.3);
+        }
+
+        .result-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+
+        .result-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 0.25rem;
+        }
+
+        .result-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        /* 详情列表 */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-item {
+            padding: 1rem;
+            background: var(--light-bg);
+            border-radius: 8px;
+            border-left: 3px solid var(--primary-color);
+        }
+
+        .detail-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+        }
+
+        .detail-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        /* 置信度条 */
+        .confidence-bar {
+            margin: 1.5rem 0;
+        }
+
+        .confidence-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .confidence-header label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+
+        .confidence-value {
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .confidence-track {
+            width: 100%;
+            height: 8px;
+            background: var(--border-light);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), #3b82f6);
+            width: 0%;
+            transition: width 0.6s ease;
+            border-radius: 4px;
+        }
+
+        /* 历史记录 */
+        .history-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .history-item {
+            padding: 1rem;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            display: flex;
+            gap: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            border-color: var(--primary-color);
+            background: rgba(37, 99, 235, 0.02);
+        }
+
+        .history-thumb {
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .history-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .history-info h5 {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0.25rem;
+        }
+
+        .history-info span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .history-badge {
+            padding: 0.25rem 0.75rem;
+            background: rgba(22, 163, 74, 0.1);
+            color: var(--success-color);
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .history-badge.warning {
+            background: rgba(234, 88, 12, 0.1);
+            color: var(--warning-color);
+        }
+
+        /* 右侧面板 */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .info-card {
+            background: var(--white);
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            padding: 1rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .info-card h4 {
+            color: var(--text-dark);
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            .header-wrapper {
+                padding: 0 1rem;
+            }
+        }
+
+        /* 隐藏文件输入 */
+        #fileInput {
+            display: none;
+        }
+
+        /* 动画进入 */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .detection-result {
+            animation: slideIn 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header>
+        <div class="header-wrapper">
+            <a href="#" class="logo">
+                <div class="logo-icon">🏥</div>
+                <div class="logo-text">
+                    <h1>FractureAI</h1>
+                    <span>BONE DETECTION</span>
+                </div>
+            </a>
+            <div class="status-indicator">
+                <span class="status-dot"></span>
+                系统运行正常
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容 -->
+    <div class="container">
+        <main>
+            <!-- 左侧主区域 -->
+            <div>
+                <!-- 图像分析卡片 -->
+                <div class="card">
+                    <div class="card-title">📋 影像分析</div>
+                    
+                    <!-- 图像上传区 -->
+                    <div class="image-upload-area" id="uploadArea">
+                        <div class="analyzing-overlay" id="analyzingOverlay">
+                            <div class="analyzing-content">
+                                <div class="spinner"></div>
+                                <div class="analyzing-text">
+                                    <h4>正在分析...</h4>
+                                    <p>请稍候</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="upload-content" id="uploadContent">
+                            <div class="upload-icon">📸</div>
+                            <div class="upload-text">
+                                <h3>点击上传或拖拽图像</h3>
+                                <p>支持 JPG、PNG、DICOM 格式</p>
+                            </div>
+                        </div>
+                        <img id="previewImage" class="preview-image" style="display: none;">
+                    </div>
+
+                    <!-- 工具栏 -->
+                    <div class="toolbar">
+                        <button class="tool-btn active" title="移动">🖱️ 移动</button>
+                        <button class="tool-btn" title="放大">🔍 放大</button>
+                        <button class="tool-btn" title="标记">📍 标记</button>
+                        <button class="tool-btn" title="测量">📏 测量</button>
+                        <button class="tool-btn" title="重置" id="resetBtn">↺ 重置</button>
+                    </div>
+
+                    <!-- 控制面板 -->
+                    <div class="control-panel">
+                        <div class="control-group">
+                            <label class="control-label">缩放比例</label>
+                            <input type="range" id="zoomSlider" class="slider" min="50" max="200" value="100">
+                            <div class="slider-value">
+                                <span>50%</span>
+                                <span id="zoomValue">100%</span>
+                                <span>200%</span>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <label class="control-label">亮度</label>
+                            <input type="range" id="brightnessSlider" class="slider" min="0" max="200" value="100">
+                            <div class="slider-value">
+                                <span>暗</span>
+                                <span id="brightnessValue">100%</span>
+                                <span>亮</span>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <label class="control-label">对比度</label>
+                            <input type="range" id="contrastSlider" class="slider" min="0" max="200" value="100">
+                            <div class="slider-value">
+                                <span>低</span>
+                                <span id="contrastValue">100%</span>
+                                <span>高</span>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary" id="analyzeBtn">开始分析</button>
+                    </div>
+
+                    <!-- 结果区域 -->
+                    <div id="resultPlaceholder" class="result-placeholder">
+                        <p>📤 上传 X 光或医疗影像</p>
+                        <p style="font-size: 0.75rem; margin-top: 0.5rem;">系统将自动进行分析</p>
+                    </div>
+
+                    <div id="detectionResult" class="detection-result">
+                        <div class="result-header warning" id="resultHeader">
+                            <span class="result-icon" id="resultIcon">⚠️</span>
+                            <h3 class="result-title" id="resultTitle">检测到骨折</h3>
+                            <p class="result-subtitle" id="resultSubtitle">发现 1 处疑似骨折区域</p>
+                        </div>
+
+                        <div class="detail-grid">
+                            <div class="detail-item">
+                                <div class="detail-label">检测类型</div>
+                                <div class="detail-value" id="fractureType">--</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">位置</div>
+                                <div class="detail-value" id="fractureLocation">--</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">严重程度</div>
+                                <div class="detail-value" id="fractureSeverity">--</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">分析用时</div>
+                                <div class="detail-value" id="analysisTime">--</div>
+                            </div>
+                        </div>
+
+                        <div class="confidence-bar">
+                            <div class="confidence-header">
+                                <label>检测置信度</label>
+                                <span class="confidence-value" id="confidenceValue">0%</span>
+                            </div>
+                            <div class="confidence-track">
+                                <div class="confidence-fill" id="confidenceFill"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧面板 -->
+            <aside class="sidebar">
+                <!-- 快速信息 -->
+                <div class="card">
+                    <div class="card-title">ℹ️ 图像信息</div>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="detail-label">分辨率</div>
+                            <div class="detail-value" id="imageSize" style="font-size: 0.875rem;">--</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">鼠标位置</div>
+                            <div class="detail-value" id="mousePos" style="font-size: 0.75rem;">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 历史记录 -->
+                <div class="card">
+                    <div class="card-title">🕐 最近分析</div>
+                    <div class="history-list">
+                        <div class="history-item">
+                            <div class="history-thumb">🦴</div>
+                            <div class="history-info">
+                                <h5>左手腕 X光</h5>
+                                <span>今天 14:30</span>
+                            </div>
+                            <div class="history-badge warning">异常</div>
+                        </div>
+                        <div class="history-item">
+                            <div class="history-thumb">🦴</div>
+                            <div class="history-info">
+                                <h5>右膝关节 X光</h5>
+                                <span>今天 11:15</span>
+                            </div>
+                            <div class="history-badge">正常</div>
+                        </div>
+                        <div class="history-item">
+                            <div class="history-thumb">🦴</div>
+                            <div class="history-info">
+                                <h5>胸部 X光</h5>
+                                <span>昨天 16:45</span>
+                            </div>
+                            <div class="history-badge">正常</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 使用提示 -->
+                <div class="info-card">
+                    <h4>💡 快速提示</h4>
+                    <div style="display: grid; gap: 0.5rem; font-size: 0.8rem;">
+                        <div><strong>🖱️ 滚轮：</strong>放大/缩小</div>
+                        <div><strong>↺ R键：</strong>重置视图</div>
+                        <div><strong>📍 点击：</strong>标记位置</div>
+                        <div><strong>⌨️ 快捷：</strong>快速操作</div>
+                    </div>
+                </div>
+
+                <!-- 版本信息 -->
+                <div class="info-card">
+                    <h4>📊 系统信息</h4>
+                    <div style="display: grid; gap: 0.5rem; font-size: 0.8rem;">
+                        <div>版本: v2.1.0</div>
+                        <div>模型: ResNet-152</div>
+                        <div>准确率: 94.8%</div>
+                        <div>更新: 2024.04</div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- 隐藏文件输入 -->
+    <input type="file" id="fileInput" accept="image/*,.dcm">
+
+    <script>
+        // DOM 元素
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const uploadContent = document.getElementById('uploadContent');
+        const previewImage = document.getElementById('previewImage');
+        const analyzingOverlay = document.getElementById('analyzingOverlay');
+        const resultPlaceholder = document.getElementById('resultPlaceholder');
+        const detectionResult = document.getElementById('detectionResult');
+        const zoomSlider = document.getElementById('zoomSlider');
+        const zoomValue = document.getElementById('zoomValue');
+        const brightnessSlider = document.getElementById('brightnessSlider');
+        const brightnessValue = document.getElementById('brightnessValue');
+        const contrastSlider = document.getElementById('contrastSlider');
+        const contrastValue = document.getElementById('contrastValue');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const mousePos = document.getElementById('mousePos');
+
+        // 点击上传区打开文件选择器
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // 文件上传处理
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    previewImage.src = event.target.result;
+                    previewImage.style.display = 'block';
+                    uploadContent.style.display = 'none';
+                    uploadArea.classList.add('has-image');
+                    
+                    previewImage.onload = () => {
+                        document.getElementById('imageSize').textContent = 
+                            `${previewImage.naturalWidth} × ${previewImage.naturalHeight}`;
+                    };
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // 拖拽上传
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = 'var(--primary-color)';
+            uploadArea.style.background = 'rgba(37, 99, 235, 0.05)';
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = '';
+            uploadArea.style.background = '';
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '';
+            uploadArea.style.background = '';
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                fileInput.files = e.dataTransfer.files;
+                fileInput.dispatchEvent(new Event('change'));
+            }
+        });
+
+        // 开始分析
+        analyzeBtn.addEventListener('click', startAnalysis);
+
+        function startAnalysis() {
+            if (previewImage.style.display === 'none') {
+                alert('请先上传图像');
+                return;
+            }
+            
+            analyzingOverlay.classList.add('active');
+            
+            setTimeout(() => {
+                analyzingOverlay.classList.remove('active');
+                showResults();
+            }, 3000);
+        }
+
+        // 显示结果
+        function showResults() {
+            resultPlaceholder.style.display = 'none';
+            detectionResult.style.display = 'block';
+
+            // 模拟检测结果
+            const hasFracture = Math.random() > 0.3;
+            const confidence = Math.floor(Math.random() * 20 + 80);
+            
+            const resultHeader = document.getElementById('resultHeader');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultSubtitle = document.getElementById('resultSubtitle');
+            const resultIcon = document.getElementById('resultIcon');
+
+            if (hasFracture) {
+                resultHeader.classList.remove('success');
+                resultHeader.classList.add('warning');
+                resultIcon.textContent = '⚠️';
+                resultTitle.textContent = '检测到骨折';
+                resultSubtitle.textContent = '发现 1 处疑似骨折区域';
+                document.getElementById('fractureType').textContent = '横行骨折';
+                document.getElementById('fractureLocation').textContent = '桡骨远端';
+                document.getElementById('fractureSeverity').textContent = '中度';
+            } else {
+                resultHeader.classList.add('success');
+                resultHeader.classList.remove('warning');
+                resultIcon.textContent = '✓';
+                resultTitle.textContent = '未检测到骨折';
+                resultSubtitle.textContent = '骨骼结构正常';
+                document.getElementById('fractureType').textContent = '无';
+                document.getElementById('fractureLocation').textContent = '—';
+                document.getElementById('fractureSeverity').textContent = '—';
+            }
+
+            // 动画显示置信度
+            setTimeout(() => {
+                document.getElementById('confidenceValue').textContent = confidence + '%';
+                document.getElementById('confidenceFill').style.width = confidence + '%';
+            }, 100);
+
+            document.getElementById('analysisTime').textContent = '2.3s';
+        }
+
+        // 缩放控制
+        zoomSlider.addEventListener('input', (e) => {
+            const value = e.target.value;
+            zoomValue.textContent = value + '%';
+            previewImage.style.transform = `scale(${value / 100})`;
+        });
+
+        // 亮度控制
+        brightnessSlider.addEventListener('input', (e) => {
+            const value = e.target.value;
+            brightnessValue.textContent = value + '%';
+            previewImage.style.filter = 
+                `brightness(${value / 100}) contrast(${contrastSlider.value / 100})`;
+        });
+
+        // 对比度控制
+        contrastSlider.addEventListener('input', (e) => {
+            const value = e.target.value;
+            contrastValue.textContent = value + '%';
+            previewImage.style.filter = 
+                `brightness(${brightnessSlider.value / 100}) contrast(${value / 100})`;
+        });
+
+        // 重置按钮
+        resetBtn.addEventListener('click', () => {
+            zoomSlider.value = 100;
+            brightnessSlider.value = 100;
+            contrastSlider.value = 100;
+            zoomValue.textContent = '100%';
+            brightnessValue.textContent = '100%';
+            contrastValue.textContent = '100%';
+            previewImage.style.transform = 'scale(1)';
+            previewImage.style.filter = 'brightness(1) contrast(1)';
+        });
+
+        // 鼠标位置追踪
+        uploadArea.addEventListener('mousemove', (e) => {
+            const rect = uploadArea.getBoundingClientRect();
+            const x = Math.round(e.clientX - rect.left);
+            const y = Math.round(e.clientY - rect.top);
+            if (previewImage.style.display !== 'none') {
+                mousePos.textContent = `X: ${x} Y: ${y}`;
+            }
+        });
+
+        // 鼠标滚轮缩放
+        uploadArea.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (previewImage.style.display === 'none') return;
+            
+            let currentZoom = parseInt(zoomSlider.value);
+            currentZoom += e.deltaY > 0 ? -10 : 10;
+            currentZoom = Math.max(50, Math.min(200, currentZoom));
+            zoomSlider.value = currentZoom;
+            zoomValue.textContent = currentZoom + '%';
+            previewImage.style.transform = `scale(${currentZoom / 100})`;
+        });
+
+        // 键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'r' || e.key === 'R') {
+                resetBtn.click();
+            }
+        });
+
+        // 工具栏按钮
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.tool-btn').forEach(b => 
+                    b.classList.remove('active')
+                );
+                this.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
